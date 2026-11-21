@@ -1,0 +1,21 @@
+{
+  "name": "music-remote",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "build": "npm run check && node scripts/build-extension.mjs",
+    "package:extension": "npm run build && python3 scripts/package-extension.py",
+    "test": "npm run build && node --test test/*.test.js",
+    "check": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@types/qrcode": "1.5.6",
+    "esbuild": "^0.28.2",
+    "qrcode": "1.5.4",
+    "typescript": "^7.0.2"
+  }
+}

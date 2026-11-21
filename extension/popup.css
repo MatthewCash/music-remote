@@ -1,0 +1,9 @@
+body { width: 320px; padding: 16px; font: 14px system-ui; background: #17191c; color: #eee; }
+h1 { font-size: 20px; } p { line-height: 1.5; } label { display: block; margin: 16px 0; }
+input { box-sizing: border-box; width: 100%; margin-top: 6px; padding: 9px; }
+button { padding: 10px; margin-bottom: 8px; width: 100%; cursor: pointer; }
+.hint { color: #bbb; font-size: 12px; }
+body.settings-page { width: min(520px, calc(100vw - 64px)); margin: 24px auto; }
+h2 { font-size: 16px; }
+#pair-qr { display: block; width: 100%; max-width: 360px; height: auto; margin: 8px auto; background: white; }
+#pair-qr[hidden] { display: none; }

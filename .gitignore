@@ -1,0 +1,13 @@
+node_modules/
+vendor/
+*.apk
+*.mpp
+.env
+*.jks
+*.keystore
+/.playwright-mcp/
+.gradle/
+build/
+__pycache__/
+/result
+/result-*

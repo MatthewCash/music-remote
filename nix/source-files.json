@@ -1,0 +1,7 @@
+[
+  "flake.nix", "flake.lock", "nix", "extension", "native",
+  "package.json", "package-lock.json", "tsconfig.json",
+  "scripts/build-extension.mjs", "scripts/package-extension.py", "scripts/export-nix-source.py",
+  "test/adapter.test.js", "test/background.test.js", "test/popup.test.js", "test/pairing.test.js", "test/inactivity.test.js",
+  "test/extension-package.test.js", "test/native-volume.test.js", "test/volume-helper.test.py", "test/bridge-helper.test.py"
+]

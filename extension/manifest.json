@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Music Remote Desktop",
+  "version": "0.2.7",
+  "description": "Phones connect to a small Firefox-owned PC bridge. Commands and metadata only; no audio transport.",
+  "permissions": ["storage", "scripting", "activeTab", "nativeMessaging"],
+  "host_permissions": ["https://music.youtube.com/*"],
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none';" },
+  "background": { "service_worker": "background.js", "scripts": ["background.js"], "type": "module" },
+  "browser_specific_settings": { "gecko": { "id": "music-remote@music-remote.local", "strict_min_version": "140.0" } },
+  "action": { "default_popup": "popup.html" },
+  "content_scripts": [
+    { "matches": ["https://music.youtube.com/*"], "js": ["inactivity-main.js"], "world": "MAIN", "run_at": "document_start" },
+    { "matches": ["https://music.youtube.com/*"], "js": ["heartbeat.js"] }
+  ]
+}
