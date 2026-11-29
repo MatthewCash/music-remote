@@ -123,6 +123,8 @@ test('actual Android client receives snapshots and command acknowledgements from
 });
 test('TTL expiration reports unknown outcome and late acknowledgement cannot overwrite replay cache', async t => {
   const h = await hub(t), p = await h.connect(); await p.next();
+  h.send({ type: 'state', snapshot: snapshot() });
+  await p.next(v => v.type === 'state');
   p.send({ type: 'command', command: { id: 'expired', op: 'PLAY', ttlMs: 1 } });
   const command = (await h.native.next(v => v.type === 'command')).command;
   const ack = await p.next(v => v.type === 'ack'); assert.match(ack.result.error, /outcome unknown/);

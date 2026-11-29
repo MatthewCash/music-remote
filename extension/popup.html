@@ -5,7 +5,9 @@
 <p class="hint">Use a trusted Wi-Fi or VPN. Plain WebSocket traffic is not encrypted. Fields save automatically.</p>
 <form id="config"><label>PC listening port<input id="port" type="number" min="1024" max="65535" required></label>
 <label>PC pairing token<input id="token" type="text" pattern="[a-f0-9]{64}" autocomplete="off" required></label>
-<button>Listen and control this YouTube Music tab</button></form><button id="disconnect" type="button">Stop listening</button>
+<label>YouTube Music tab<select id="target"></select></label>
+<label><input id="auto-fallback" type="checkbox"> If the selected tab can’t be restored, use the only open YouTube Music tab in the same container</label>
+<button>Listen and control selected tab</button></form><button id="disconnect" type="button">Stop listening</button>
 <section><h2>Pair a phone</h2><label>PC address for pairing<input id="pair-address" type="url" placeholder="ws://192.168.0.10:9863" autocomplete="off"></label>
 <button id="show-qr" type="button">Show pairing QR</button><img id="pair-qr" hidden alt="Secret pairing QR code" width="304" height="304">
 <p id="pair-status" class="hint">Start listening, then scan here from the phone's connection settings. This QR grants desktop control; don't share it.</p></section>

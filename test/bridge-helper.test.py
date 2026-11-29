@@ -26,6 +26,8 @@ class Socket:
 class Tests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.hub, self.ws = bridge.Bridge(), Socket()
+        self.hub.latest = {"snapshot": {"clock": {}}, "sampleAgeMs": 0}
+        self.hub.sampled = time.monotonic()
         self.forwarded = []
 
         async def emit(value):

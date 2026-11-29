@@ -80,7 +80,7 @@ With the isolated app already displaying the split, `python3 scripts/tablet-layo
 
 ## Browser extension
 
-Build requirements: Node.js 22+ and npm. Run `npm ci`, then `npm run build`. TypeScript sources live in `extension/`; esbuild writes browser-ready JavaScript to stable `build/extension/firefox/` and `build/extension/chromium/` directories. Do not load the source directory directly. `npm run check` type-checks sources; `npm test` builds and tests the compiled code. `npm run package:extension` also creates `build/extension/firefox.zip`, `firefox.xpi`, and `chromium.zip` (packaging requires Python 3). The current manifest version is `0.2.1`.
+Build requirements: Node.js 22+ and npm. Run `npm ci`, then `npm run build`. TypeScript sources live in `extension/`; esbuild writes browser-ready JavaScript to stable `build/extension/firefox/` and `build/extension/chromium/` directories. Do not load the source directory directly. `npm run check` type-checks sources; `npm test` builds and tests the compiled code. `npm run package:extension` also creates `build/extension/firefox.zip`, `firefox.xpi`, and `chromium.zip` (packaging requires Python 3). The current manifest version is `0.2.9`.
 
 **Firefox 140+:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `build/extension/firefox/manifest.json` (or the generated Firefox ZIP/XPI). This unsigned development add-on is removed on browser restart; normal persistent installation requires Mozilla signing. If Firefox reports that the selected file cannot be read, copy/extract the Firefox package into Downloads and select it there—sandboxed browsers may not have access to the project directory. Do not change broad filesystem permissions.
 
@@ -88,12 +88,16 @@ Port/token fields autosave on every input and are restored when the popup reopen
 
 **Connect** initializes already-open YouTube Music tabs without requiring a reload. The status at the bottom updates live with connected-phone counts or desktop adapter/network errors. A song must be open on the desktop so its native player and queue APIs exist.
 
+Firefox remembers the selected tab across normal session restore and **Ctrl+Shift+T**. If listening was already enabled but there is no saved tab marker (including after upgrading), the extension automatically selects the only open YouTube Music tab. If it can’t identify a unique target, it asks you to choose. With an established target, the sole-tab fallback is enabled by default for new selections, but can be disabled and never crosses Firefox containers. It can still select a different YouTube Music session in the same container. While waiting for the tab or player, the bridge keeps paired phones connected but does not route media commands. Phone pairing is retained.
+
+Upgrade the native bridge for immediate player-state invalidation, and update the Android patch to see the specific PC/player status on the phone. Older Android clients remain compatible. To test restore in disposable Firefox profiles against the real bridge, run `npm run build` and `python3 test/firefox-restore.test.py --firefox /path/to/firefox-devedition` (Linux; Python needs `websockets`).
+
 The extension suppresses YTM's “Are you still listening?” inactivity timeouts on desktop tabs, including after track navigation. A fallback confirms only the specific YTM inactivity prompt while playback is active; it never calls play to undo a pause. Deliberate desktop/tablet/media-key pauses remain pauses. This does not defeat browser suspension, sleep, or future changes to YTM's private APIs. After updating, reload the extension and YTM tab (or click **Connect** for an already-open tab).
 
 **Pairing (Firefox/Linux is the packaged target):**
 
 1. Install and register the PC bridge, then fully restart Firefox.
-2. Open a song at `https://music.youtube.com/`, open the extension, and choose **Listen and control this YouTube Music tab**. The extension generates the shared PC token.
+2. Open a song at `https://music.youtube.com/`, open the extension, and choose **Listen and control selected tab**. The extension generates the shared PC token.
 3. In the extension, check **PC address for pairing** (the bridge suggests its default-route address; edit it for another LAN/VPN interface) and click **Show pairing QR**.
 4. On each patched phone, long-press the remote icon (or open **Morphe → Player → Desktop remote → Connection settings**), choose **Scan pairing QR**, allow camera access, then scan and confirm the PC address. Enable Remote in the top bar. Manual `ws://PC_ADDRESS:9863` and token entry remains available.
 

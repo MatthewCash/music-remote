@@ -63,6 +63,10 @@ export class NativeBridge {
     this.port.postMessage({ type: result ? 'ack' : 'state', ...(snapshot ? { snapshot,
       sampleAgeMs: Math.max(0, Date.now() - snapshot.clock.sampledAt) } : {}), ...(result ? { result } : {}) });
   }
+  playerState(reason: string) {
+    // Legacy helpers recognize state without a snapshot and ignore the extra field.
+    if (this.ready) this.port.postMessage({ type: 'state', playerUnavailable: reason });
+  }
   dispose() {
     this.disposed = true; this.ready = false;
     clearTimeout(this.retry); clearTimeout(this.startup); this.reject?.(new Error('PC bridge stopped'));

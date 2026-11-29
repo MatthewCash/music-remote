@@ -1,7 +1,7 @@
 /** Runs entirely in the YTM main world. Never receives relay credentials. */
 import type { Command, Snapshot } from './types.js';
 
-export async function pageAdapter(commands: Command[]) {
+export async function pageAdapter(commands: Command[], expectedPage?: string) {
   try {
     const player: any = document.querySelector('#movie_player');
     const video = () => player?.getVideoData?.()?.video_id || player?.getPlayerResponse?.()?.videoDetails?.videoId || '';
@@ -15,6 +15,7 @@ export async function pageAdapter(commands: Command[]) {
     const store = queue?.queue?.store?.store;
     if (!player?.getPlayerState || !store?.getState || !queue?.dispatch) throw new Error('Open a song in YouTube Music first; native queue/player APIs are not ready');
     const memory = window.__musicRemoteAdapter ??= { generation: crypto.randomUUID(), sequence: 0, revision: 0, signature: '', ids: new WeakMap(), keyIds: new Map(), nextId: 1, completed: new Map() };
+    if (expectedPage && expectedPage !== memory.generation) throw new Error('Desktop page changed; commands were not executed');
     memory.metadata ??= new Map();
     const titleText = (value: any, videoId: string) => typeof value === 'string' && value.trim() && value.trim() !== videoId ? value : '';
     const remember = (row: any) => {

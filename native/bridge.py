@@ -61,6 +61,7 @@ class Bridge:
     def __init__(self):
         self.peers, self.pending, self.completed = {}, {}, OrderedDict()
         self.latest, self.sampled = None, 0
+        self.player_unavailable, self.player_status_clients = "loading", set()
         self.volume = {"available": False}
         self.writing, self.volume_lane = asyncio.Lock(), asyncio.Lock()
         self.changed = asyncio.Event()
@@ -134,6 +135,9 @@ class Bridge:
                 (set(command) <= {"id", "op", "ttlMs", "delta"} and type(command.get("delta")) is int and command["delta"] in (-5, -2, 2, 5))
                 or set(command) <= {"id", "op", "ttlMs"}):
             raise ValueError("Invalid volume command")
+        if self.latest is None:
+            await self.send(ws, {"type": "ack", "result": {"id": key[1], "ok": False, "error": "Desktop player is not ready"}})
+            return
         if len(self.pending) >= 64:
             raise ValueError("Too many pending commands")
         wire = uuid.uuid4().hex
@@ -180,11 +184,15 @@ class Bridge:
                 return
             previous = self.peers.get(device)
             self.peers[device] = ws
+            if hello.get("playerStatus") is True:
+                self.player_status_clients.add(ws)
             if previous is not None:
                 await previous.close(1000, "Reconnected")
             await self.send(ws, {"type": "ready", "protocol": 2, "desktop": self.desktop})
             if self.latest is not None:
                 await self.send(ws, {"type": "state", **self.state(ws)})
+            elif ws in self.player_status_clients:
+                await self.send(ws, {"type": "playerStatus", "reason": self.player_unavailable})
             await self.status()
             async for raw in ws:
                 if isinstance(raw, bytes):
@@ -204,6 +212,7 @@ class Bridge:
         except ConnectionClosed:
             pass
         finally:
+            self.player_status_clients.discard(ws)
             if isinstance(device, str) and self.peers.get(device) is ws:
                 del self.peers[device]
             for wire, (owner, _, _) in list(self.pending.items()):
@@ -218,7 +227,10 @@ class Bridge:
             # Coalesce snapshots while a slow phone drains; never queue old clocks.
             if self.latest is not None:
                 await asyncio.gather(*(self.send(ws, {"type": "state", **self.state(ws)})
-                                       for ws in list(self.peers.values())))
+                                        for ws in list(self.peers.values())))
+            else:
+                await asyncio.gather(*(self.send(ws, {"type": "playerStatus", "reason": self.player_unavailable})
+                                        for ws in list(self.player_status_clients)))
 
     async def maintenance(self):
         tick = 0
@@ -249,6 +261,10 @@ class Bridge:
             try:
                 while (message := await asyncio.to_thread(read_frame)) is not None:
                     kind = message.get("type")
+                    if kind == "state" and message.get("playerUnavailable") in ("missing", "choose", "loading", "song", "player"):
+                        self.latest = None
+                        self.player_unavailable = message["playerUnavailable"]
+                        self.changed.set()
                     if kind in ("state", "ack") and "snapshot" in message:
                         sample = message["snapshot"]
                         if not isinstance(sample, dict) or not isinstance(sample.get("clock"), dict):
