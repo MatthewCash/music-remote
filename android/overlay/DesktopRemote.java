@@ -34,6 +34,7 @@ public final class DesktopRemote {
     private static volatile boolean remote;
     private static volatile long epoch;
     private static boolean started;
+    private static boolean startupProbe;
     private static final java.util.Set<View> observedDecor = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     private static String status = "Local playback";
     private static String volumeError;
@@ -62,11 +63,28 @@ public final class DesktopRemote {
         app = activity.getApplicationContext();
         if (!started) {
             started = true;
-            // Restart in local mode deliberately; never silently transfer playback after process death.
             PhoneBridge.observe(value -> {
                 final long generation = epoch;
-                main.post(() -> accept(value, generation));
+                main.post(() -> {
+                    if (startupProbe && generation == epoch) {
+                        JSONObject session = value.optJSONObject("session");
+                        JSONObject clock = value.optJSONObject("clock");
+                        if (session != null && session.optBoolean("online") && clock != null) {
+                            boolean playing = clock.optBoolean("playing");
+                            stopStartupProbe();
+                            if (playing) mode(true);
+                        }
+                    }
+                    accept(value, generation);
+                });
             });
+            if (configured()) {
+                try {
+                    startupProbe = true;
+                    PhoneBridge.start(prefs().getString("pcUrl", ""), prefs().getString("pcToken", ""), prefs().getString("device", ""));
+                    main.postDelayed(() -> stopStartupProbe(), 8000);
+                } catch (Exception ignored) { stopStartupProbe(); }
+            }
         }
         activity.getWindow().getDecorView().post(() -> attach(activity, 30));
         View decor = activity.getWindow().getDecorView();
@@ -166,6 +184,7 @@ public final class DesktopRemote {
     }
 
     private static void mode(boolean value) {
+        stopStartupProbe();
         epoch++;
         volumeError = null;
         remote = value;
@@ -183,6 +202,12 @@ public final class DesktopRemote {
             // Joining immediately intercepts native playback and pauses the phone before any network IO.
             JamUI.remotePublish(new JSONObject().put("session", new JSONObject().put("role", value ? "Joining" : "Idle")));
         } catch (Exception error) { toast(error.getMessage()); }
+    }
+
+    private static void stopStartupProbe() {
+        if (!startupProbe) return;
+        startupProbe = false;
+        PhoneBridge.stop();
     }
 
     private static void accept(JSONObject value, long generation) {
@@ -216,6 +241,8 @@ public final class DesktopRemote {
 
     private static void updateScreen() {
         for (View decor : observedDecor) {
+            View toggle = decor.findViewWithTag("music-remote-toggle");
+            if (toggle instanceof ImageButton) updateToggle((ImageButton) toggle);
             RemoteScreen.refresh(decor, remote, JamUI.latest);
             RemoteControls.render(decor);
             RemoteSelectionLoading.render(decor, remote && selection.pending());
@@ -330,6 +357,7 @@ public final class DesktopRemote {
 
     static void savePairing(Context context, String url, String token) {
         if (app == null) app = context.getApplicationContext();
+        stopStartupProbe();
         if (remote) mode(false);
         prefs().edit().putString("pcUrl", url).putString("pcToken", token)
                 .putString("device", prefs().getString("device", java.util.UUID.randomUUID().toString())).apply();

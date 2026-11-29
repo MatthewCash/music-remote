@@ -10,6 +10,8 @@ Phone B (patched YTM) ↗       ↕
 
 The desktop is authoritative. Each phone keeps its normal native player and queue UI; Remote mode routes supported native actions to the desktop instead of playing on the phone. Two or more phones (up to eight configured) can control the same tab simultaneously. Local mode restores the phone UI without automatically starting audio or stopping the desktop.
 
+On app launch, a configured phone briefly checks the desktop. If it is online and actively playing, the app switches to Remote automatically; if it is paused or unreachable, the app stays in Local. A manual mode change cancels the startup check.
+
 While the app is visible, Remote mode keeps the screen awake during connected desktop playback (including buffering). Pausing, disconnecting, or switching to Local clears the remote screen-on request. Backgrounding the app allows normal screen timeout; manual locking is never overridden.
 
 Skip-button appearance and accessibility labels follow the desktop connection rather than the local queue. Rotation-lock settings are never changed.
