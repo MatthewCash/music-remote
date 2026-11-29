@@ -12,6 +12,8 @@ The desktop is authoritative. Each phone keeps its normal native player and queu
 
 On app launch, a configured phone briefly checks the desktop. If it is online and actively playing, the app switches to Remote automatically; if it is paused or unreachable, the app stays in Local. A manual mode change cancels the startup check.
 
+While Remote mode is active, including in the background, newly started phone media playback pauses the desktop. The desktop is not automatically resumed. Android reports audio usage rather than reliably identifying every app, so media-classified sounds can also trigger this; it cannot work while the service is stopped or the desktop is unreachable.
+
 While the app is visible, Remote mode keeps the screen awake during connected desktop playback (including buffering). Pausing, disconnecting, or switching to Local clears the remote screen-on request. Backgrounding the app allows normal screen timeout; manual locking is never overridden.
 
 Skip-button appearance and accessibility labels follow the desktop connection rather than the local queue. Rotation-lock settings are never changed.
