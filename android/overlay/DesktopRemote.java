@@ -40,7 +40,6 @@ public final class DesktopRemote {
 
     static void volumeStatus(String error) {
         volumeError = error;
-        status = connected() ? "Connected to desktop" : "Desktop offline — remote mode stays enabled";
     }
 
     static SharedPreferences prefs() { return app.getSharedPreferences("desktop_remote", 0); }
@@ -192,7 +191,7 @@ public final class DesktopRemote {
             value = titles.project(value);
             JSONObject session = value.optJSONObject("session");
             boolean online = session != null && session.optBoolean("online");
-            status = online ? "Connected to desktop" : "Desktop offline — remote mode stays enabled";
+            status = online ? "Connected to desktop" : connectionStatus(session);
             JSONObject clock = value.optJSONObject("clock");
             if (clock != null && !online) {
                 // Freeze a disconnected clock rather than pretending the desktop is still advancing.
@@ -203,6 +202,16 @@ public final class DesktopRemote {
             updateScreen();
             RemoteNativeUi.update();
         } catch (Exception error) { toast(error.getMessage()); }
+    }
+
+    private static String connectionStatus(JSONObject session) {
+        if (session == null || !session.optBoolean("bridgeConnected")) return "PC bridge unreachable — remote mode stays enabled";
+        String reason = session.optString("playerStatus");
+        if ("choose".equals(reason)) return "Connected to PC — choose a YouTube Music tab in Firefox";
+        if ("missing".equals(reason)) return "Connected to PC — open or restore your YouTube Music tab";
+        if ("song".equals(reason)) return "Connected to PC — open a song in YouTube Music";
+        if ("player".equals(reason)) return "Connected to PC — check the YouTube Music player in Firefox";
+        return "Connected to PC — waiting for desktop player";
     }
 
     private static void updateScreen() {

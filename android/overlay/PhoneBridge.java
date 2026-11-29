@@ -19,6 +19,7 @@ public final class PhoneBridge {
     private static WebSocket peer;
     private static String token, device, desktop = "";
     private static JSONObject snapshot;
+    private static String playerStatus = "";
     private static long lastSeen, lastPeerMessage;
     private static double sampleAge;
     private static Consumer<JSONObject> observer;
@@ -40,7 +41,9 @@ public final class PhoneBridge {
     public static synchronized JSONObject view() throws JSONException {
         JSONObject value = snapshot == null ? new JSONObject() : new JSONObject(snapshot.toString());
         value.put("ok", true).put("session", new JSONObject().put("role", snapshot == null ? "Joining" : "Participant")
-                .put("paired", true).put("allowGuestEdits", true).put("online", online()));
+                .put("paired", true).put("allowGuestEdits", true).put("online", online())
+                .put("bridgeConnected", peer != null && peer.isOpen() && monotonic() - lastPeerMessage < 15000)
+                .put("playerStatus", playerStatus));
         JSONObject clock = value.optJSONObject("clock");
         if (clock != null) {
             double age = sampleAge + Math.max(0, monotonic() - lastSeen);
@@ -101,6 +104,7 @@ public final class PhoneBridge {
         if (snapshot != null && snapshot.getJSONObject("clock").optString("generation").equals(clock.optString("generation"))
                 && snapshot.getJSONObject("clock").optLong("sequence") >= clock.optLong("sequence")) return;
         snapshot = new JSONObject(next.toString());
+        playerStatus = "";
         double age = body.optDouble("sampleAgeMs", 0), latency = body.optDouble("oneWayMs", 0);
         sampleAge = (Double.isFinite(age) ? Math.min(60000, Math.max(0, age)) : 0)
                 + (Double.isFinite(latency) ? Math.min(1000, Math.max(0, latency)) : 0);
@@ -111,6 +115,7 @@ public final class PhoneBridge {
     private static void disconnected(WebSocket connection) throws JSONException {
         if (peer != connection) return;
         peer = null;
+        playerStatus = "";
         for (String id : new ArrayList<>(pending.keySet())) finish(id, false, "Desktop disconnected; command outcome unknown");
         publish();
     }
@@ -166,7 +171,7 @@ public final class PhoneBridge {
         @Override public void onOpen(ServerHandshake handshake) {
             synchronized (PhoneBridge.class) {
                 if (client != this) { close(); return; }
-                try { send(new JSONObject().put("type", "hello").put("device", device).put("token", token).toString()); }
+                 try { send(new JSONObject().put("type", "hello").put("device", device).put("token", token).put("playerStatus", true).toString()); }
                 catch (Exception error) { close(); }
                 timers.schedule(() -> { synchronized (PhoneBridge.class) {
                     if (client == this && peer != this) close(1008, "PC handshake timed out");
@@ -192,8 +197,10 @@ public final class PhoneBridge {
                     if (peer != this) {
                         String identity = message.getString("desktop");
                         if (!"ready".equals(type) || message.optInt("protocol") != 2 || !identity.matches("[\\w-]{1,80}")) throw new IOException("Invalid PC handshake");
-                        if (!desktop.equals(identity)) { snapshot = null; completed.clear(); }
-                        peer = this; desktop = identity; lastPeerMessage = monotonic();
+                         if (!desktop.equals(identity)) completed.clear();
+                         snapshot = null;
+                         peer = this; desktop = identity; lastPeerMessage = monotonic();
+                         publish();
                         return;
                     }
                     lastPeerMessage = monotonic();
@@ -207,7 +214,11 @@ public final class PhoneBridge {
                                 snapshot.put("volume", result.getJSONObject("volume"));
                             finish(result.getString("id"), result.optBoolean("ok"), result.optString("error", "Desktop rejected command"));
                         }
-                    } else if (!"pong".equals(type)) throw new IOException("Unsupported PC message");
+                     } else if ("playerStatus".equals(type)) {
+                         snapshot = null;
+                         playerStatus = message.optString("reason");
+                         publish();
+                     } else if (!"pong".equals(type)) throw new IOException("Unsupported PC message");
                 } catch (Exception error) { close(1008, "Invalid PC message"); }
             }
         }

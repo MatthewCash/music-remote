@@ -132,6 +132,29 @@ test('TTL expiration reports unknown outcome and late acknowledgement cannot ove
   p.send({ type: 'command', command: { id: 'expired', op: 'PLAY', ttlMs: 8000 } });
   assert.equal((await p.next(v => v.type === 'ack')).result.ok, false);
 });
+test('player invalidation keeps the phone authenticated, clears stale state, and recovers in place', async t => {
+  const h = await hub(t); h.send({ type: 'state', snapshot: snapshot() });
+  const phone = await h.phone(), legacy = await h.connect('legacy');
+  await phone.online(); await legacy.next(); await legacy.next(v => v.type === 'state');
+  h.send({ type: 'state', playerUnavailable: 'choose' });
+  for (let i = 0; i < 100; i++) {
+    const view = await phone.request({ view: true });
+    if (view.session.playerStatus === 'choose') {
+      assert.equal(view.session.online, false);
+      assert.equal(view.session.bridgeConnected, true);
+      assert.equal(view.clock, undefined);
+      break;
+    }
+    assert.ok(i < 99, 'Android did not receive player status');
+    await delay(30);
+  }
+  legacy.send({ type: 'command', command: { id: 'stale', op: 'PLAY', ttlMs: 8000 } });
+  assert.match((await legacy.next()).result.error, /not ready/);
+  assert.equal(h.commands.length, 0);
+  h.send({ type: 'state', snapshot: snapshot(2) });
+  assert.equal((await phone.online()).clock.sequence, 2);
+  assert.equal((await legacy.next()).type, 'state');
+});
 test('Android reconnects after replacement but never replays an uncertain command', async t => {
   const h = await hub(t); h.send({ type: 'state', snapshot: snapshot() });
   const phone = await h.phone(); await phone.online();
