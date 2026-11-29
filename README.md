@@ -51,6 +51,8 @@ In a window at least 840×600dp, **Tablet split layout** keeps native browsing/n
 
 Both patches also add **Morphe → Player → Lyrics → Auto-open lyrics**, off by default. When enabled, the native lyrics control is tapped once each time a track starts while the player sheet is open, or in the split layout where the player is always visible. It works for local and remote playback, does not reopen a panel you closed for the current track, and opens again on the next track or after leaving and returning to the player screen. It clicks the same native control as the user; it does not change playback, queue, or panel state directly.
 
+On a weak connection, automatic lyrics lookups retry transient failures up to six times for the current track. A timeout is not cached as “no lyrics found.” Playback does not wait for lyrics.
+
 **Known failing remote path:** changing the desktop track updates title/artwork/queue, but the lyrics panel and some action-row details can retain the previous local track. Earlier queue-tap lyrics checks exercised local playback and do not establish remote lyrics correctness. Do not treat remote lyrics identity or timed highlighting as verified.
 
 ### Car auto-save (experimental)

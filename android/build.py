@@ -69,6 +69,7 @@ replace(plugin, '.orElse(System.getenv("GITHUB_ACTOR")).get()', '.orElse(System.
 replace(plugin, '.orElse(System.getenv("GITHUB_TOKEN")).get()', '.orElse(System.getenv("GITHUB_TOKEN") ?: "").get()')
 
 run(sys.executable, "android/lyrics-session.py", str(patches))
+run(sys.executable, "android/lyrics-recovery.py", str(patches))
 run(sys.executable, "android/setup-sdk.py")
 validation_source = ROOT / "android/validation/DesktopRemoteDeviceBuild.kt"
 validation_target = patches / "patches/src/test/kotlin/app/morphe/patches/music/interaction/jam/DesktopRemoteDeviceBuild.kt"
